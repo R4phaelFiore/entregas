@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07110c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rota">
+<title>Rota de entregas</title>
+<style>
+:root{color-scheme:dark;--bg:#07110c;--card:#10201a;--line:#254236;--ink:#f1f8f4;--mute:#a3bbb0;--go:#2ee88a;--warn:#ffd166;--bad:#ff8a80}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,Roboto,sans-serif;
+ padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:620px;margin:auto}
+h1{font-size:26px;line-height:1.1;margin:18px 0 12px}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 14px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.go{background:var(--go);border-color:var(--go);color:#04130b}
+input,textarea{width:100%;background:#0b1812;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
+textarea{resize:vertical;display:block}
+label{display:block;font-size:15px;color:var(--mute);margin-bottom:6px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+nav{display:flex;gap:8px;margin-bottom:16px}
+nav button{flex:1}nav [aria-selected=true]{background:var(--ink);color:var(--bg)}
+.box{background:var(--card);border-radius:16px;padding:14px;margin-bottom:14px}
+.box>*+*{margin-top:10px}
+.small{font-size:15px;color:var(--mute);margin:0}
+.chips{display:grid;gap:8px}.chips button{text-align:left;font-weight:500;background:#0b1812}
+ol{list-style:none;margin:0;padding:0}
+li{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.top{display:flex;gap:12px}
+.n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--go);color:#04130b;display:grid;place-items:center;font-weight:800}
+.top b{display:block;overflow-wrap:anywhere}
+.seen{color:var(--go);font-weight:600;font-size:15px}
+.warn{color:var(--warn);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{flex:1 1 auto}.acts .ic{flex:1 1 30%;padding:0;font-size:20px;min-height:44px}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar button{display:block;width:100%;max-width:620px;margin:auto;min-height:56px;font-size:18px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:588px;margin:auto;background:var(--ink);color:#07110c;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:3}
+#toast span{flex:1}#toast button{background:none;border:0;color:#04653a;min-height:40px}
+progress{width:100%;accent-color:var(--go)}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.4 ui-monospace,monospace;color:var(--mute)}
+a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Rota de entregas</h1>
+<nav role="tablist">
+ <button role="tab" id="tabRota" aria-selected="true">Rota</button>
+ <button role="tab" id="tabHist" aria-selected="false">Onde já fui</button>
+</nav>
+<p class="warn" id="noStore" hidden>Este navegador não está deixando salvar. Se fechar, a rota e o histórico se perdem.</p>
+
+<section id="pgRota">
+ <form class="box" id="form">
+  <div>
+   <label for="addr" id="addrLabel">Endereço da entrega</label>
+   <textarea id="addr" rows="2" placeholder="Rua, número, bairro" autocomplete="off" enterkeyhint="done"></textarea>
+  </div>
+  <p class="seen" id="hint" hidden></p>
+  <div id="ocr" hidden>
+   <p class="small" id="ocrMsg"></p><progress id="ocrBar" max="1" value="0"></progress>
+  </div>
+  <div id="cands" hidden>
+   <p class="small">Achei mais de um endereço. Toque no certo:</p>
+   <div class="chips" id="chips"></div>
+  </div>
+  <details id="rawBox" hidden><summary>Ver tudo que foi lido</summary><pre id="raw"></pre></details>
+  <div class="row">
+   <button type="button" id="cam">Escanear</button>
+   <button type="button" id="gal">Foto ou print</button>
+  </div>
+  <div class="row"><button type="button" id="cancel" hidden>Cancelar</button><button class="go" id="add">Adicionar à rota</button></div>
+  <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="fGal" accept="image/*" hidden>
+ </form>
+
+ <details class="box" id="cfg"><summary id="cfgSum">Cidade e ponto de partida</summary>
+  <div><label for="city">Cidade onde você entrega</label><input id="city" placeholder="Ex.: Campinas, SP" autocomplete="off"></div>
+  <div><label for="start">Ponto de partida, se o GPS não funcionar</label><input id="start" placeholder="Endereço da loja" autocomplete="off"></div>
+ </details>
+
+ <p class="small" id="gps" role="status"></p>
+ <div class="row" style="margin:10px 0 14px"><button id="sort">Ordenar da mais perto</button></div>
+ <ol id="list"></ol>
+ <p class="small" id="empty">Nenhuma parada ainda. Escaneie a comanda ou digite o endereço.</p>
+</section>
+
+<section id="pgHist" hidden>
+ <label for="q">Buscar no histórico</label><input id="q" type="search" placeholder="Rua ou bairro" style="margin-bottom:14px">
+ <ol id="hist"></ol><p class="small" id="histEmpty">Quando você tocar em Entreguei, o endereço aparece aqui.</p>
+</section>
+<footer>Localização: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. O histórico fica só neste aparelho.</footer>
+</main>
+<div class="bar" id="bar"><button class="go" id="maps">Abrir rota no Google Maps</button></div>
+<div id="toast" role="status" hidden><span></span><button hidden>Desfazer</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id), KEY='rota-entregas-v1', NEAR=300, MAXSTOPS=10;
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let S={stops:[],hist:[],city:'',start:'',startPt:null,auto:true}, pos=null, editing=null, undo=null, toastT;
+
+/* ---------- armazenamento ---------- */
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));$('noStore').hidden=true}catch{$('noStore').hidden=false}}
+
+/* ---------- texto de endereço ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const tidy=t=>t.replace(/\s*\n\s*/g,', ').replace(/\s+/g,' ').replace(/(\s*,)+/g,',').replace(/^[\s,.-]+|[\s,-]+$/g,'');
+const TYPES=[[/^(r|rua)[.\s]+/,'rua '],[/^(av|avn|aven|avenida)[.\s]+/,'avenida '],[/^(tv|trav|travessa)[.\s]+/,'travessa '],[/^(al|alameda)[.\s]+/,'alameda '],[/^(pc|pca|praca)[.\s]+/,'praca '],[/^(est|estr|estrada)[.\s]+/,'estrada '],[/^(rod|rodovia)[.\s]+/,'rodovia ']];
+function parse(a){
+ const m=a.match(/^([^,]*?)\s*,\s*(?:n(?:[º°o.]|úmero)*\s*)?(\d{1,5}[a-z]?)\b(.*)$/i)
+  ||a.match(/^([^,]*?\D)\s+(?:n[º°o.]*\s*)?(\d{1,5}[a-z]?)(?=\s*(?:,|-|$|\b(?:ap|bl|casa|fundos|sala|loja)))(.*)$/i);
+ return m?{street:m[1].trim(),num:m[2],rest:m[3]}:{street:a.split(/,| - /)[0].trim(),num:'',rest:a.includes(',')?a.slice(a.indexOf(',')):''};
+}
+function street(a){let s=plain(parse(a).street);for(const[r,v]of TYPES)if(r.test(s)){s=s.replace(r,v);break}return s.replace(/[^a-z0-9]+/g,' ').trim()}
+const num=a=>parse(a).num.toLowerCase();
+const cityOf=()=>S.city.trim();
+/* sem apartamento/bloco: o mapa se perde com complemento */
+const noCompl=r=>r.replace(/\b(ap|apto|apt|apartamento|bloco|bl|casa|sala|loja|lj|cj|conjunto|andar|torre|compl|complemento|fundos)\b[.:\s]*[\w-]{0,5}/gi,'').replace(/\b\d{5}-?\d{3}\b/,'');
+function withCity(a){const c=cityOf();return c&&!plain(a).includes(plain(c.split(/[,/-]/)[0].trim()))?a+', '+c:a}
+
+/* ---------- mapa ---------- */
+let last=0,chain=Promise.resolve();
+function slow(fn){return chain=chain.catch(()=>{}).then(async()=>{const w=last+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));last=Date.now();return fn()})}
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function lookup(q){
+ try{
+  const box=pos?`&viewbox=${pos.lng-.4},${pos.lat+.4},${pos.lng+.4},${pos.lat-.4}`:'';
+  const r=await slow(()=>getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=br&accept-language=pt-BR&q='+encodeURIComponent(q)+box));
+  if(!r[0])return null;const a=r[0].address||{};
+  return{lat:+r[0].lat,lng:+r[0].lon,road:a.road||a.pedestrian||'',exact:!!a.house_number,area:a.suburb||a.neighbourhood||a.city_district||'',town:a.city||a.town||a.village||''};
+ }catch{
+  const r=await getJSON('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(pos?`&lat=${pos.lat}&lon=${pos.lng}`:''));
+  const f=r.features?.[0];if(!f||f.properties.countrycode!=='BR')return null;const p=f.properties;
+  return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],road:p.street||(p.osm_key==='highway'?p.name:'')||'',exact:!!p.housenumber,area:p.district||p.locality||'',town:p.city||''};
+ }
+}
+const STOP=new Set(['rua','avenida','travessa','alameda','praca','estrada','rodovia','de','da','do','das','dos']);
+function sameRoad(a,road){const w=street(a).split(' ').filter(x=>!STOP.has(x)),r=plain(road).split(/[^a-z0-9]+/);return !w.length||w.some(x=>r.includes(x))}
+async function geocode(a){
+ const p=parse(a);for(const[r,v]of TYPES)if(r.test(p.street.toLowerCase())){p.street=v+p.street.replace(new RegExp(r.source,'i'),'');break}
+ const base=p.num?`${p.street}, ${p.num}`:p.street;
+ const qs=[...new Set([tidy(withCity(base+noCompl(p.rest))),tidy(withCity(base)),tidy(withCity(p.street))])];
+ const cep=a.match(/\b(\d{5})-?(\d{3})\b/);
+ if(cep)try{const v=await getJSON(`https://viacep.com.br/ws/${cep[1]}${cep[2]}/json/`);if(v.logradouro)qs.unshift(tidy(`${v.logradouro}, ${p.num}, ${v.localidade}, ${v.uf}`))}catch{}
+ for(const q of qs){const r=await lookup(q);if(r&&r.road&&(cep||sameRoad(a,r.road)))return r}
+ return null;
+}
+function dist(a,b){const R=6371e3,k=Math.PI/180,x=Math.sin((b.lat-a.lat)*k/2)**2+Math.cos(a.lat*k)*Math.cos(b.lat*k)*Math.sin((b.lng-a.lng)*k/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+
+/* ---------- GPS ---------- */
+function locate(){return new Promise(ok=>{
+ if(!navigator.geolocation||!isSecureContext)return ok(null);
+ navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),()=>ok(null),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})})}
+async function origin(){
+ const g=await locate();
+ if(g){pos=g;$('gps').textContent='Saindo de onde você está agora (GPS).';if(!cityOf())guessCity();return g}
+ pos=null;
+ if(S.start.trim()){
+  if(!S.startPt)try{const r=await geocode(S.start);if(r){S.startPt={lat:r.lat,lng:r.lng};save()}}catch{}
+  if(S.startPt){$('gps').textContent='Sem GPS. Saindo do ponto de partida que você colocou.';return S.startPt}
+ }
+ $('gps').textContent='Sem GPS. Libere a localização no navegador ou preencha o ponto de partida.';return null;
+}
+async function guessCity(){try{const r=await slow(()=>getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=pt-BR&lat=${pos.lat}&lon=${pos.lng}`));
+ const a=r.address||{},c=a.city||a.town||a.municipality||a.village;if(c&&!cityOf()){S.city=c+(a.state?', '+a.state:'');save();cfg();$('cfg').open=false}}catch{}}
+
+/* ---------- já fui? ---------- */
+const day=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'});
+function seen(a,pt){
+ const st=street(a),n=num(a);if(!st)return'';
+ const town=s=>plain(s.town||''),okTown=h=>!pt?.town||!h.town||town(h)===plain(pt.town);
+ const same=S.hist.filter(h=>street(h.a)===st&&okTown(h)),here=n?same.filter(h=>num(h.a)===n):[];
+ if(here.length)return`Você já foi aqui ${here.length} ${here.length>1?'vezes':'vez'}. Última: ${day(Math.max(...here.map(h=>h.t)))}.`;
+ if(same.length)return`Você já entregou nesta rua: ${same.at(-1).a} (${day(same.at(-1).t)}).`;
+ if(pt?.lat!=null){const c=S.hist.filter(h=>h.lat!=null).map(h=>[dist(pt,h),h]).sort((x,y)=>x[0]-y[0])[0];
+  if(c&&c[0]<=NEAR)return`Você já entregou perto: ${c[1].a}, a uns ${km(c[0])}.`}
+ return'';
+}
+
+/* ---------- rota ---------- */
+async function resolve(s){
+ s.st='wait';render();
+ try{const r=await geocode(s.a);if(r)Object.assign(s,r,{st:'ok'});else Object.assign(s,{st:'none',lat:null,lng:null})}catch{Object.assign(s,{st:'net',lat:null,lng:null})}
+ save();render();
+}
+function nearest(from){
+ const left=S.stops.filter(s=>s.lat!=null),none=S.stops.filter(s=>s.lat==null),out=[];let p=from;
+ while(left.length){let b=0;left.forEach((s,i)=>{if(dist(p,s)<dist(p,left[b]))b=i});p=left.splice(b,1)[0];p.d=Math.round(dist(out.at(-1)||from,p));out.push(p)}
+ none.forEach(s=>delete s.d);S.stops=[...out,...none];
+}
+let busy=false,again=false;
+async function order(tell){
+ if(busy){again=true;return}busy=true;$('sort').disabled=true;$('gps').textContent='Pegando sua localização...';
+ const o=await origin();if(o){nearest(o);S.auto=true;save();if(tell)toast('Rota ordenada da mais perto para a mais longe.')}
+ busy=false;$('sort').disabled=false;render();if(again){again=false;order()}
+}
+function status(s){
+ if(s.st==='wait')return'<div class="small">Procurando no mapa...</div>';
+ if(s.st==='none')return'<div class="warn">Não achei no mapa. Corrija o endereço ou a cidade. Por enquanto, fica no fim da rota.</div>';
+ if(s.st==='net')return'<div class="warn">Sem conexão com o mapa. Toque em Ordenar para tentar de novo.</div>';
+ const w=[s.road,s.area,s.town].filter(Boolean).join(', ');
+ return`<div class="small">${s.d!=null?km(s.d)+' em linha reta. ':''}${esc(w)}</div>${s.exact?'':'<div class="small">Achei a rua, não o número exato.</div>'}`;
+}
+function render(){
+ $('list').innerHTML=S.stops.map((s,i)=>{const h=seen(s.a,s);return`<li data-id="${s.id}"><div class="top"><span class="n">${i+1}</span><div><b>${esc(s.a)}</b>${h?`<div class="seen">${esc(h)}</div>`:''}${status(s)}</div></div>
+ <div class="acts"><button class="go" data-do="done">Entreguei</button><button data-do="nav">Ir</button><button data-do="edit">Editar</button><button class="ic" data-do="up" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="ic" data-do="down" aria-label="Descer" ${i<S.stops.length-1?'':'disabled'}>↓</button><button class="ic" data-do="del" aria-label="Remover">×</button></div></li>`}).join('');
+ const n=S.stops.length;$('empty').hidden=!!n;$('sort').parentNode.hidden=n<2;$('bar').hidden=!n||!$('pgHist').hidden;
+ $('maps').textContent=n>MAXSTOPS?`Abrir as ${MAXSTOPS} primeiras no Google Maps`:n>1?`Abrir ${n} paradas no Google Maps`:'Abrir no Google Maps';
+ const q=plain($('q').value),hs=S.hist.map((h,i)=>[h,i]).filter(([h])=>plain(h.a+' '+(h.area||'')).includes(q)).reverse();
+ $('hist').innerHTML=hs.slice(0,200).map(([h,i])=>`<li><b>${esc(h.a)}</b><div class="small">${[h.area,day(h.t)].filter(Boolean).map(esc).join(', ')}</div><div class="acts"><button data-again="${i}">Pôr na rota</button><button data-hdel="${i}">Apagar</button></div></li>`).join('');
+ $('histEmpty').hidden=!!hs.length;$('histEmpty').textContent=S.hist.length?'Nada encontrado nessa busca.':'Quando você tocar em Entreguei, o endereço aparece aqui.';
+}
+function snap(){undo=JSON.stringify({stops:S.stops,hist:S.hist})}
+function toast(t,u){$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,u?7000:3500)}
+$('toast').lastElementChild.onclick=()=>{if(undo){Object.assign(S,JSON.parse(undo));undo=null;save();render()}$('toast').hidden=true};
+function go(stops){
+ const a=stops.map(s=>encodeURIComponent(withCity(s.a))),d=a.pop();
+ location.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+d+(a.length?'&waypoints='+a.join('%7C'):'');
+}
+async function addStop(a){
+ const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),a,lat:null,lng:null};
+ if(S.stops.some(x=>street(x.a)===street(a)&&num(x.a)===num(a)))toast('Atenção: esse endereço já estava na rota.');
+ S.stops.push(s);save();render();
+ if(!cityOf()&&!pos){await origin()}
+ await resolve(s);if(S.auto&&S.stops.length)order();
+}
+
+/* ---------- leitura da foto ---------- */
+const ADDR=/(?:^|[\s:;|])((?:rua|r\.|r(?=\s+[A-ZÀ-Ú])|avenida|av\.?|travessa|trav\.?|tv\.?|alameda|al\.|estrada|estr\.?|rodovia|rod\.?|pra[çc]a|p[çc]a\.?|largo|viela|servid[ãa]o)\s*[A-ZÀ-Ú0-9].*)/i;
+function extract(txt){
+ const L=txt.split('\n').map(l=>l.replace(/[|_~*=]+/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean),out=[];let hot=-9;
+ L.forEach((l,i)=>{
+  if(/entreg|endere[çc]o|cliente|destin/i.test(l))hot=i;
+  const m=l.match(ADDR);if(!m)return;let a=m[1],used=i;
+  const nx=L[i+1]||'';
+  if(!/\d/.test(a)&&/^(n[º°o.]*\s*:?\s*)?\d{1,5}\b/i.test(nx)){a+=', '+nx.replace(/^n[º°o.]*\s*:?\s*/i,'');used++}
+  const b=L[used+1]||'',bm=b.match(/^(?:bairro\s*:?\s*)(.+)/i);if(bm)a+=', '+bm[1];
+  const near=L.slice(i,i+4).join(' ').match(/\b\d{5}-?\d{3}\b/);if(near&&!a.includes(near[0]))a+=', '+near[0];
+  out.push({a:tidy(a),p:(i-hot<=4?2:0)+(/\d/.test(m[1])?1:0),i});
+ });
+ return[...new Set(out.sort((x,y)=>y.p-x.p||y.i-x.i).map(o=>o.a))].slice(0,6);
+}
+function script(u){return new Promise((ok,no)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(Error('net'))};document.head.append(s)})}
+async function shrink(file){
+ const u=URL.createObjectURL(file),im=new Image();im.src=u;
+ try{await im.decode()}finally{URL.revokeObjectURL(u)}
+ const big=Math.max(im.naturalWidth,im.naturalHeight),k=Math.min(2,2000/big),c=document.createElement('canvas');
+ c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+ const d=x.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;
+ for(let i=0;i<p.length;i+=4){const g=.3*p[i]+.59*p[i+1]+.11*p[i+2];p[i]=g;sum+=g}
+ const inv=sum/(p.length/4)<110; /* print em modo escuro */
+ for(let i=0;i<p.length;i+=4){let g=inv?255-p[i]:p[i];p[i]=p[i+1]=p[i+2]=g}
+ x.putImageData(d,0,0);return c;
+}
+let worker=null;
+async function scan(file){
+ if(!file)return;const B=[$('cam'),$('gal'),$('add')];B.forEach(b=>b.disabled=true);
+ $('ocr').hidden=false;$('ocrBar').hidden=false;$('ocrBar').removeAttribute('value');$('ocrMsg').textContent='Preparando a leitura. Na primeira vez demora mais.';$('cands').hidden=$('rawBox').hidden=true;
+ try{
+  const c=await shrink(file).catch(()=>{throw Error('img')});await script(TESS);
+  worker=worker||await Tesseract.createWorker('por',1,{logger:m=>{if(m.status==='recognizing text'){$('ocrMsg').textContent='Lendo o endereço...';$('ocrBar').value=m.progress}}});
+  const txt=(await worker.recognize(c)).data.text,f=extract(txt);
+  $('raw').textContent=txt.trim()||'(nada)';$('rawBox').hidden=false;$('ocrBar').hidden=true;
+  if(f.length){$('addr').value=f[0];hint();$('ocrMsg').textContent='Confira o endereço e corrija se precisar.';
+   if(f.length>1){$('chips').replaceChildren(...f.map(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;b.onclick=()=>{$('addr').value=a;hint()};return b}));$('cands').hidden=false}
+  }else{$('ocrMsg').textContent='Não achei um endereço na foto. Tente mais de perto e com luz, ou digite.';$('rawBox').open=true}
+ }catch(e){$('ocrBar').hidden=true;$('ocrMsg').textContent=e.message==='img'?'Não consegui abrir essa imagem. Tente outra foto.':'Não consegui carregar o leitor. Confira a internet ou digite o endereço.'}
+ B.forEach(b=>b.disabled=false);
+}
+$('cam').onclick=()=>$('fCam').click();$('gal').onclick=()=>$('fGal').click();
+for(const f of[$('fCam'),$('fGal')])f.onchange=()=>{const x=f.files[0];scan(x).finally(()=>f.value='')};
+
+/* ---------- telas ---------- */
+function hint(){const t=tidy($('addr').value),h=t.length>5?seen(t):'';$('hint').textContent=h;$('hint').hidden=!h}
+$('addr').oninput=hint;
+$('addr').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('form').requestSubmit()}};
+function endEdit(){editing=null;$('addr').value='';$('hint').hidden=true;$('cancel').hidden=true;$('add').textContent='Adicionar à rota';$('addrLabel').textContent='Endereço da entrega';if($('cands').hidden){$('ocr').hidden=$('rawBox').hidden=true}}
+$('cancel').onclick=endEdit;
+$('form').onsubmit=async e=>{e.preventDefault();const a=tidy($('addr').value);if(a.length<4){toast('Digite ou escaneie um endereço.');return}
+ const s=editing&&S.stops.find(x=>x.id===editing);endEdit();
+ if(s){s.a=a;save();await resolve(s);if(S.auto)order()}else addStop(a)};
+$('list').onclick=e=>{
+ const b=e.target.closest('[data-do]');if(!b)return;const i=S.stops.findIndex(s=>s.id===b.closest('li').dataset.id),s=S.stops[i];if(!s)return;
+ const move=j=>{[S.stops[i],S.stops[j]]=[S.stops[j],S.stops[i]];S.auto=false;S.stops.forEach(x=>delete x.d);$('gps').textContent='Ordem escolhida por você.'};
+ switch(b.dataset.do){
+  case'done':snap();S.hist.push({a:s.a,lat:s.lat,lng:s.lng,area:s.area||'',town:s.town||'',t:Date.now()});S.stops.splice(i,1);toast('Entrega salva no histórico.',true);break;
+  case'del':snap();S.stops.splice(i,1);toast('Parada removida.',true);break;
+  case'up':move(i-1);break;case'down':move(i+1);break;
+  case'nav':return go([s]);
+  case'edit':editing=s.id;$('addr').value=s.a;$('add').textContent='Salvar endereço';$('addrLabel').textContent='Corrigir endereço';$('cancel').hidden=false;$('addr').focus();$('form').scrollIntoView({block:'start'});return;
+ }
+ save();render();
+};
+$('hist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.again!=null){const a=S.hist[b.dataset.again].a;tab(false);addStop(a)}
+ else{snap();S.hist.splice(b.dataset.hdel,1);save();render();toast('Apagado do histórico.',true)}};
+$('q').oninput=render;
+$('sort').onclick=async()=>{for(const s of S.stops)if(s.st!=='ok')await resolve(s);order(true)};
+$('maps').onclick=()=>go(S.stops.slice(0,MAXSTOPS));
+function tab(h){$('pgHist').hidden=!h;$('pgRota').hidden=h;$('tabHist').setAttribute('aria-selected',h);$('tabRota').setAttribute('aria-selected',!h);render()}
+$('tabRota').onclick=()=>tab(false);$('tabHist').onclick=()=>tab(true);
+function cfg(){$('city').value=S.city;$('start').value=S.start;$('cfgSum').textContent=cityOf()?'Cidade: '+cityOf():'Cidade e ponto de partida'}
+$('city').onchange=()=>{S.city=$('city').value.trim();S.startPt=null;save();cfg()};
+$('start').onchange=()=>{S.start=$('start').value.trim();S.startPt=null;save()};
+S.stops.forEach(s=>{if(s.st==='wait')s.st='net'});
+if(!cityOf())$('cfg').open=true;
+cfg();save();render();
+}
+</script>
+</body>
+</html>
