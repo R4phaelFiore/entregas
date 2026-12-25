@@ -38,6 +38,8 @@ li{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
 .top b{display:block;overflow-wrap:anywhere}
 .seen{color:var(--go);font-weight:600;font-size:15px}
 .warn{color:var(--warn);font-size:15px}
+.sum{display:flex;justify-content:space-between;gap:12px;margin:0}.sum b{white-space:nowrap}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink)}.check input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--go)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .acts button{flex:1 1 auto}.acts .ic{flex:1 1 30%;padding:0;font-size:20px;min-height:44px}
 .bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
@@ -90,6 +92,15 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 
  <p class="small" id="gps" role="status"></p>
  <div class="row" style="margin:10px 0 14px"><button id="sort">Ordenar da mais perto</button></div>
+ <details class="box" id="cost"><summary id="costSum">Custo da rota</summary>
+  <div class="row">
+   <div><label for="kml">Km por litro</label><input id="kml" inputmode="decimal" placeholder="Ex.: 35" autocomplete="off"></div>
+   <div><label for="gas">Preço do litro (R$)</label><input id="gas" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+  </div>
+  <div><label for="gain">Quanto vai ganhar nesta rota (R$)</label><input id="gain" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+  <label class="check"><input type="checkbox" id="back">Contar a volta até a saída</label>
+  <div id="costOut" role="status"></div>
+ </details>
  <ol id="list"></ol>
  <p class="small" id="empty">Nenhuma parada ainda. Escaneie a comanda ou digite o endereço.</p>
 </section>
@@ -107,7 +118,7 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 {
 const $=id=>document.getElementById(id), KEY='rota-entregas-v1', NEAR=300, MAXSTOPS=10;
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-let S={stops:[],hist:[],city:'',start:'',startPt:null,auto:true}, pos=null, editing=null, undo=null, toastT;
+let S={stops:[],hist:[],city:'',start:'',startPt:null,auto:true,kml:'',gas:'',gain:'',back:true,from:null,home:null,done:0,ret:0,est:false}, pos=null, editing=null, undo=null, toastT;
 
 /* ---------- armazenamento ---------- */
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}
@@ -190,6 +201,41 @@ function seen(a,pt){
  return'';
 }
 
+/* ---------- custo ---------- */
+const val=t=>{t=String(t).replace(/[^\d.,]/g,'');const n=parseFloat(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);return n>0?n:0};
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let calcT,calcN=0,calcing=false;
+function calc(){clearTimeout(calcT);const n=++calcN;calcing=true;cost();calcT=setTimeout(()=>legs(n),600)}
+async function legs(n){
+ const st=S.stops.filter(s=>s.lat!=null);let p=S.from,L=null;
+ if(p&&(st.length||S.done)){
+  const pts=[p,...st,...(S.back&&S.home?[S.home]:[])];
+  if(pts.length>1){
+   try{const r=await getJSON('https://router.project-osrm.org/route/v1/driving/'+pts.map(x=>x.lng+','+x.lat).join(';')+'?overview=false');L=r.routes[0].legs.map(l=>l.distance)}catch{}
+   if(n!==calcN)return;
+   S.est=!L;if(!L)L=pts.slice(1).map((x,i)=>dist(pts[i],x)*1.3); /* sem o serviço de rotas: linha reta + 30% */
+  }else L=[];
+  S.stops.forEach(s=>delete s.leg);st.forEach((s,i)=>s.leg=L[i]);S.ret=L[st.length]||0;
+ }
+ calcing=false;save();cost();
+}
+function cost(){
+ const on=S.stops.length||S.done;$('cost').hidden=!on;if(!on)return;
+ const m=S.done+S.stops.reduce((t,s)=>t+(s.leg||0),0)+(S.back?S.ret:0),k=val(S.kml),g=val(S.gas),w=val(S.gain),out=S.stops.filter(s=>s.lat==null).length;
+ const row=(a,b)=>`<p class="sum"><span>${a}</span><b>${b}</b></p>`;let h='',t='Custo da rota';
+ if(calcing)h='<p class="small">Calculando a distância...</p>';
+ else if(!m)h='<p class="small">Para calcular, preciso do GPS ou do ponto de partida e de uma parada achada no mapa.</p>';
+ else{
+  h=row(S.est?'Distância aproximada':'Distância pelas ruas',km(m));t+=': '+km(m);
+  if(k&&g){const c=m/1000/k*g;t='Custo da rota: '+brl(c);h+=row('Gasolina',brl(c));
+   if(w){h+=row(w>=c?'Sobra':'Prejuízo',brl(Math.abs(w-c)));t+=w>=c?`, sobra ${brl(w-c)}`:`, prejuízo ${brl(c-w)}`}
+   h+='<p class="small">Só desconta a gasolina.</p>'}
+  else h+='<p class="small">Preencha os km por litro e o preço da gasolina para ver o gasto.</p>';
+ }
+ if(out&&!calcing)h+=`<p class="warn">${out>1?out+' paradas ficaram':'1 parada ficou'} fora da conta, porque não ${out>1?'foram achadas':'foi achada'} no mapa.</p>`;
+ $('costOut').innerHTML=h;$('costSum').textContent=t;
+}
+
 /* ---------- rota ---------- */
 async function resolve(s){
  s.st='wait';render();
@@ -204,8 +250,8 @@ function nearest(from){
 let busy=false,again=false;
 async function order(tell){
  if(busy){again=true;return}busy=true;$('sort').disabled=true;$('gps').textContent='Pegando sua localização...';
- const o=await origin();if(o){nearest(o);S.auto=true;save();if(tell)toast('Rota ordenada da mais perto para a mais longe.')}
- busy=false;$('sort').disabled=false;render();if(again){again=false;order()}
+ const o=await origin();if(o){S.from=o;S.home=S.home||o;nearest(o);S.auto=true;save();if(tell)toast('Rota ordenada da mais perto para a mais longe.')}
+ busy=false;$('sort').disabled=false;render();calc();if(again){again=false;order()}
 }
 function status(s){
  if(s.st==='wait')return'<div class="small">Procurando no mapa...</div>';
@@ -217,15 +263,15 @@ function status(s){
 function render(){
  $('list').innerHTML=S.stops.map((s,i)=>{const h=seen(s.a,s);return`<li data-id="${s.id}"><div class="top"><span class="n">${i+1}</span><div><b>${esc(s.a)}</b>${h?`<div class="seen">${esc(h)}</div>`:''}${status(s)}</div></div>
  <div class="acts"><button class="go" data-do="done">Entreguei</button><button data-do="nav">Ir</button><button data-do="edit">Editar</button><button class="ic" data-do="up" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="ic" data-do="down" aria-label="Descer" ${i<S.stops.length-1?'':'disabled'}>↓</button><button class="ic" data-do="del" aria-label="Remover">×</button></div></li>`}).join('');
- const n=S.stops.length;$('empty').hidden=!!n;$('sort').parentNode.hidden=n<2;$('bar').hidden=!n||!$('pgHist').hidden;
+ cost();const n=S.stops.length;$('empty').hidden=!!n;$('sort').parentNode.hidden=n<2;$('bar').hidden=!n||!$('pgHist').hidden;
  $('maps').textContent=n>MAXSTOPS?`Abrir as ${MAXSTOPS} primeiras no Google Maps`:n>1?`Abrir ${n} paradas no Google Maps`:'Abrir no Google Maps';
  const q=plain($('q').value),hs=S.hist.map((h,i)=>[h,i]).filter(([h])=>plain(h.a+' '+(h.area||'')).includes(q)).reverse();
  $('hist').innerHTML=hs.slice(0,200).map(([h,i])=>`<li><b>${esc(h.a)}</b><div class="small">${[h.area,day(h.t)].filter(Boolean).map(esc).join(', ')}</div><div class="acts"><button data-again="${i}">Pôr na rota</button><button data-hdel="${i}">Apagar</button></div></li>`).join('');
  $('histEmpty').hidden=!!hs.length;$('histEmpty').textContent=S.hist.length?'Nada encontrado nessa busca.':'Quando você tocar em Entreguei, o endereço aparece aqui.';
 }
-function snap(){undo=JSON.stringify({stops:S.stops,hist:S.hist})}
+function snap(){undo=JSON.stringify({stops:S.stops,hist:S.hist,done:S.done,from:S.from,home:S.home,ret:S.ret})}
 function toast(t,u){$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,u?7000:3500)}
-$('toast').lastElementChild.onclick=()=>{if(undo){Object.assign(S,JSON.parse(undo));undo=null;save();render()}$('toast').hidden=true};
+$('toast').lastElementChild.onclick=()=>{if(undo){Object.assign(S,JSON.parse(undo));undo=null;save();render();calc()}$('toast').hidden=true};
 function go(stops){
  const a=stops.map(s=>encodeURIComponent(withCity(s.a))),d=a.pop();
  location.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+d+(a.length?'&waypoints='+a.join('%7C'):'');
@@ -233,9 +279,10 @@ function go(stops){
 async function addStop(a){
  const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),a,lat:null,lng:null};
  if(S.stops.some(x=>street(x.a)===street(a)&&num(x.a)===num(a)))toast('Atenção: esse endereço já estava na rota.');
+ if(!S.stops.length){Object.assign(S,{done:0,ret:0,from:null,home:null,gain:''});$('gain').value=''}
  S.stops.push(s);save();render();
  if(!cityOf()&&!pos){await origin()}
- await resolve(s);if(S.auto&&S.stops.length)order();
+ await resolve(s);if((S.auto||!S.from)&&S.stops.length)order();else calc();
 }
 
 /* ---------- leitura da foto ---------- */
@@ -291,13 +338,13 @@ function endEdit(){editing=null;$('addr').value='';$('hint').hidden=true;$('canc
 $('cancel').onclick=endEdit;
 $('form').onsubmit=async e=>{e.preventDefault();const a=tidy($('addr').value);if(a.length<4){toast('Digite ou escaneie um endereço.');return}
  const s=editing&&S.stops.find(x=>x.id===editing);endEdit();
- if(s){s.a=a;save();await resolve(s);if(S.auto)order()}else addStop(a)};
+ if(s){s.a=a;save();await resolve(s);if(S.auto)order();else calc()}else addStop(a)};
 $('list').onclick=e=>{
  const b=e.target.closest('[data-do]');if(!b)return;const i=S.stops.findIndex(s=>s.id===b.closest('li').dataset.id),s=S.stops[i];if(!s)return;
- const move=j=>{[S.stops[i],S.stops[j]]=[S.stops[j],S.stops[i]];S.auto=false;S.stops.forEach(x=>delete x.d);$('gps').textContent='Ordem escolhida por você.'};
+ const move=j=>{[S.stops[i],S.stops[j]]=[S.stops[j],S.stops[i]];S.auto=false;S.stops.forEach(x=>delete x.d);$('gps').textContent='Ordem escolhida por você.';calc()};
  switch(b.dataset.do){
-  case'done':snap();S.hist.push({a:s.a,lat:s.lat,lng:s.lng,area:s.area||'',town:s.town||'',t:Date.now()});S.stops.splice(i,1);toast('Entrega salva no histórico.',true);break;
-  case'del':snap();S.stops.splice(i,1);toast('Parada removida.',true);break;
+  case'done':snap();S.hist.push({a:s.a,lat:s.lat,lng:s.lng,area:s.area||'',town:s.town||'',t:Date.now()});S.done+=s.leg||0;if(s.lat!=null)S.from={lat:s.lat,lng:s.lng};S.stops.splice(i,1);if(i||calcing)calc();toast('Entrega salva no histórico.',true);break;
+  case'del':snap();S.stops.splice(i,1);calc();toast('Parada removida.',true);break;
   case'up':move(i-1);break;case'down':move(i+1);break;
   case'nav':return go([s]);
   case'edit':editing=s.id;$('addr').value=s.a;$('add').textContent='Salvar endereço';$('addrLabel').textContent='Corrigir endereço';$('cancel').hidden=false;$('addr').focus();$('form').scrollIntoView({block:'start'});return;
@@ -315,6 +362,8 @@ $('tabRota').onclick=()=>tab(false);$('tabHist').onclick=()=>tab(true);
 function cfg(){$('city').value=S.city;$('start').value=S.start;$('cfgSum').textContent=cityOf()?'Cidade: '+cityOf():'Cidade e ponto de partida'}
 $('city').onchange=()=>{S.city=$('city').value.trim();S.startPt=null;save();cfg()};
 $('start').onchange=()=>{S.start=$('start').value.trim();S.startPt=null;save()};
+for(const i of['kml','gas','gain']){$(i).value=S[i];$(i).oninput=()=>{S[i]=$(i).value;save();cost()}}
+$('back').checked=S.back;$('back').onchange=()=>{S.back=$('back').checked;save();calc()};
 S.stops.forEach(s=>{if(s.st==='wait')s.st='net'});
 if(!cityOf())$('cfg').open=true;
 cfg();save();render();
