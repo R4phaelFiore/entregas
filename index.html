@@ -97,6 +97,7 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
    <div><label for="kml">Km por litro</label><input id="kml" inputmode="decimal" placeholder="Ex.: 35" autocomplete="off"></div>
    <div><label for="gas">Preço do litro (R$)</label><input id="gas" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
   </div>
+  <div><label for="mnt">Manutenção por km (R$), se quiser contar</label><input id="mnt" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
   <div><label for="gain">Quanto vai ganhar nesta rota (R$)</label><input id="gain" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
   <label class="check"><input type="checkbox" id="back">Contar a volta até a saída</label>
   <div id="costOut" role="status"></div>
@@ -118,7 +119,7 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 {
 const $=id=>document.getElementById(id), KEY='rota-entregas-v1', NEAR=300, MAXSTOPS=10;
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-let S={stops:[],hist:[],city:'',start:'',startPt:null,auto:true,kml:'',gas:'',gain:'',back:true,from:null,home:null,done:0,ret:0,est:false}, pos=null, editing=null, undo=null, toastT;
+let S={stops:[],hist:[],city:'',start:'',startPt:null,auto:true,kml:'',gas:'',mnt:'',gain:'',back:true,from:null,home:null,done:0,ret:0,est:false}, pos=null, editing=null, undo=null, toastT;
 
 /* ---------- armazenamento ---------- */
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}
@@ -227,9 +228,9 @@ function cost(){
  else if(!m)h='<p class="small">Para calcular, preciso do GPS ou do ponto de partida e de uma parada achada no mapa.</p>';
  else{
   h=row(S.est?'Distância aproximada':'Distância pelas ruas',km(m));t+=': '+km(m);
-  if(k&&g){const c=m/1000/k*g;t='Custo da rota: '+brl(c);h+=row('Gasolina',brl(c));
+  if(k&&g){const f=m/1000/k*g,x=m/1000*val(S.mnt),c=f+x;t='Custo da rota: '+brl(c);h+=row('Gasolina',brl(f));if(x)h+=row('Manutenção',brl(x))+row('Gasto total',brl(c));
    if(w){h+=row(w>=c?'Sobra':'Prejuízo',brl(Math.abs(w-c)));t+=w>=c?`, sobra ${brl(w-c)}`:`, prejuízo ${brl(c-w)}`}
-   h+='<p class="small">Só desconta a gasolina.</p>'}
+   if(!x)h+='<p class="small">Só desconta a gasolina.</p>'}
   else h+='<p class="small">Preencha os km por litro e o preço da gasolina para ver o gasto.</p>';
  }
  if(out&&!calcing)h+=`<p class="warn">${out>1?out+' paradas ficaram':'1 parada ficou'} fora da conta, porque não ${out>1?'foram achadas':'foi achada'} no mapa.</p>`;
@@ -362,7 +363,7 @@ $('tabRota').onclick=()=>tab(false);$('tabHist').onclick=()=>tab(true);
 function cfg(){$('city').value=S.city;$('start').value=S.start;$('cfgSum').textContent=cityOf()?'Cidade: '+cityOf():'Cidade e ponto de partida'}
 $('city').onchange=()=>{S.city=$('city').value.trim();S.startPt=null;save();cfg()};
 $('start').onchange=()=>{S.start=$('start').value.trim();S.startPt=null;save()};
-for(const i of['kml','gas','gain']){$(i).value=S[i];$(i).oninput=()=>{S[i]=$(i).value;save();cost()}}
+for(const i of['kml','gas','mnt','gain']){$(i).value=S[i];$(i).oninput=()=>{S[i]=$(i).value;save();cost()}}
 $('back').checked=S.back;$('back').onchange=()=>{S.back=$('back').checked;save();calc()};
 S.stops.forEach(s=>{if(s.st==='wait')s.st='net'});
 if(!cityOf())$('cfg').open=true;
