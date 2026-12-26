@@ -3,65 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07110c">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rota">
 <title>Rota de entregas</title>
 <style>
-:root{color-scheme:dark;--bg:#07110c;--card:#10201a;--line:#254236;--ink:#f1f8f4;--mute:#a3bbb0;--go:#2ee88a;--warn:#ffd166;--bad:#ff8a80}
+:root{color-scheme:light;--bg:#f1f4f9;--card:#fff;--line:#dde3ec;--ink:#0d1118;--mute:#586273;--go:#0a5be0;--soft:#e6efff;--ok:#1c7a45;--warn:#96540a;--sh:0 1px 2px #3a1a1012,0 6px 18px #3a1a1012}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,Roboto,sans-serif;
- padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-main{max-width:620px;margin:auto}
-h1{font-size:26px;line-height:1.1;margin:18px 0 12px}
+ padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:auto}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 14px}
+h1{font-size:25px;line-height:1.1;margin:0;letter-spacing:-.02em}h2{font-size:19px;margin:0}
 button,input,textarea{font:inherit;color:inherit}
-button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 14px;font-weight:600;cursor:pointer}
-button:disabled{opacity:.45}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:48px;border:0;border-radius:14px;background:var(--soft);color:var(--go);padding:8px 14px;font-weight:650;cursor:pointer}
+button:disabled{opacity:.4}
 :focus-visible{outline:3px solid var(--go);outline-offset:2px}
-.go{background:var(--go);border-color:var(--go);color:#04130b}
-input,textarea{width:100%;background:#0b1812;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
-textarea{resize:vertical;display:block}
+.go{background:var(--go);color:#fff}
+.city{background:var(--card);color:var(--ink);box-shadow:var(--sh);border-radius:99px;font-size:15px;min-height:44px;max-width:55%}
+.city svg{color:var(--go);width:19px}.city span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input,textarea{width:100%;background:#f7f9fc;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;min-height:50px}
+textarea{resize:none;display:block}::placeholder{color:#7a8494}
 label{display:block;font-size:15px;color:var(--mute);margin-bottom:6px}
-.row{display:flex;gap:8px}.row>*{flex:1}
-nav{display:flex;gap:8px;margin-bottom:16px}
-nav button{flex:1}nav [aria-selected=true]{background:var(--ink);color:var(--bg)}
-.box{background:var(--card);border-radius:16px;padding:14px;margin-bottom:14px}
-.box>*+*{margin-top:10px}
+.row{display:flex;gap:10px}.row button{padding:8px 6px}.row>*{flex:1}
+.box,li{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:var(--sh)}
+.box>*+*{margin-top:12px}
 .small{font-size:15px;color:var(--mute);margin:0}
-.chips{display:grid;gap:8px}.chips button{text-align:left;font-weight:500;background:#0b1812}
+.hero{background:#000;color:#fff;border-radius:24px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero>*{position:relative}.hero .logo{position:absolute;right:8px;top:4px;width:136px;height:136px}.hero::before{content:"";float:right;width:134px;height:130px}.hero button{clear:both}
+.hero strong{display:block;font-size:32px;line-height:1.1;letter-spacing:-.02em}
+.hero p{margin:4px 0 0}.hero button{width:100%;background:var(--go);color:#fff;margin-top:16px;min-height:54px}
+.hero :focus-visible{outline-color:#fff}
+.chips{display:grid;gap:8px}.chips button{white-space:normal;justify-content:flex-start;text-align:left;font-weight:500}
+.head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px;min-height:44px}
+.head button{min-height:44px;font-size:15px}
 ol{list-style:none;margin:0;padding:0}
-li{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+#list li{position:relative}
+#list li:not(:last-child)::after{content:"";position:absolute;left:33px;bottom:-14px;height:14px;border-left:3px dotted var(--go)}
 .top{display:flex;gap:12px}
-.n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--go);color:#04130b;display:grid;place-items:center;font-weight:800}
+.n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;font-weight:800}
+.n.ok{background:#e4f4ea;color:var(--ok)}
 .top b{display:block;overflow-wrap:anywhere}
-.seen{color:var(--go);font-weight:600;font-size:15px}
+.seen{color:var(--ok);font-weight:600;font-size:15px}
 .warn{color:var(--warn);font-size:15px}
-.sum{display:flex;justify-content:space-between;gap:12px;margin:0}.sum b{white-space:nowrap}
-.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink)}.check input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--go)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.acts button{flex:1 1 auto}.acts .ic{flex:1 1 30%;padding:0;font-size:20px;min-height:44px}
-.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
-.bar button{display:block;width:100%;max-width:620px;margin:auto;min-height:56px;font-size:18px}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:588px;margin:auto;background:var(--ink);color:#07110c;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:3}
-#toast span{flex:1}#toast button{background:none;border:0;color:#04653a;min-height:40px}
+.sum{display:flex;justify-content:space-between;gap:12px;margin:0;padding:9px 0;border-bottom:1px solid var(--line)}.sum b{white-space:nowrap}
+.cg,.cm,.ct{--c:#f97316}.cm{--c:#facc15}.ct{--c:var(--go)}:is(.cg,.cm,.ct) span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:9px}.cg b{color:#c94a08}.cm b{color:#a87000}.ct b{color:var(--go)}
+.sum.last{border:0;font-size:21px;font-weight:700}.sum.last b{color:var(--ok)}.sum.last.bad b{color:#b3261e}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink);font-size:17px}.check input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--go)}
+.acts{display:flex;gap:8px;margin-top:14px}.acts button{flex:1;padding:8px}
+.tools{display:flex;gap:4px;margin-top:8px}.tools button{flex:1;background:none;color:var(--mute);min-height:44px;font-size:15px;font-weight:600;padding:4px}
+.menu{position:fixed;inset:auto 0 0;z-index:2;background:#fff;box-shadow:0 -1px 0 var(--line),0 -8px 24px #3a1a100f;padding:0 8px env(safe-area-inset-bottom)}
+.menu div{display:flex;max-width:560px;margin:auto}
+.menu button{flex:1;flex-direction:column;gap:3px;min-height:66px;background:none;border-radius:0;color:var(--mute);font-size:13px;border-top:3px solid transparent;padding:6px 2px}
+.menu [aria-selected=true]{color:var(--go);border-top-color:var(--go)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;min-height:52px;display:flex;align-items:center;gap:10px;z-index:3}
+#toast span{flex:1}#toast button{background:none;color:#8fbaff;min-height:44px}
 progress{width:100%;accent-color:var(--go)}
-summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--mute);font-size:15px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.4 ui-monospace,monospace;color:var(--mute)}
+.none{text-align:center;padding:12px 16px}.none .logo{width:210px;height:210px;border-radius:32px;margin-bottom:12px}.none svg{width:44px;height:44px;color:var(--go);stroke-width:1.6}
 a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 </style>
 </head>
 <body>
+<svg hidden><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 10h8M8 14h5"/></symbol><symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 3-3 4 4"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol><symbol id="i-money" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7z"/></symbol></svg>
 <main>
-<h1>Rota de entregas</h1>
-<nav role="tablist">
- <button role="tab" id="tabRota" aria-selected="true">Rota</button>
- <button role="tab" id="tabHist" aria-selected="false">Onde já fui</button>
-</nav>
+<header><h1 id="title">Minha rota</h1><button type="button" id="cfgBtn" class="city" aria-label="Mudar a cidade"><svg aria-hidden="true"><use href="#i-pin"/></svg><span id="cfgSum"></span></button></header>
 <p class="warn" id="noStore" hidden>Este navegador não está deixando salvar. Se fechar, a rota e o histórico se perdem.</p>
 
 <section id="pgRota">
+ <div class="hero" id="hero"><img class="logo" alt="12-35 RV Motoboys">
+  <strong id="heroN"></strong><p id="costSum"></p><p id="heroGain" style="font-weight:700"></p>
+  <button id="maps"></button></div>
  <form class="box" id="form">
   <div>
    <label for="addr" id="addrLabel">Endereço da entrega</label>
@@ -77,42 +93,53 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
   </div>
   <details id="rawBox" hidden><summary>Ver tudo que foi lido</summary><pre id="raw"></pre></details>
   <div class="row">
-   <button type="button" id="cam">Escanear</button>
-   <button type="button" id="gal">Foto ou print</button>
+   <button type="button" id="cam"><svg aria-hidden="true"><use href="#i-cam"/></svg>Escanear</button>
+   <button type="button" id="gal"><svg aria-hidden="true"><use href="#i-img"/></svg>Foto ou print</button>
   </div>
   <div class="row"><button type="button" id="cancel" hidden>Cancelar</button><button class="go" id="add">Adicionar à rota</button></div>
   <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
   <input type="file" id="fGal" accept="image/*" hidden>
  </form>
+ <div class="head" id="lhead"><h2>Paradas</h2><button id="sort">Ordenar da mais perto</button></div>
+ <p class="small" id="gps" role="status" style="margin-bottom:10px"></p>
+ <ol id="list"></ol>
+ <div class="none" id="empty"><img class="logo" alt="12-35 RV Motoboys"><p class="small">Nenhuma parada ainda. Escaneie a comanda ou digite o endereço.</p></div>
+</section>
 
- <details class="box" id="cfg"><summary id="cfgSum">Cidade e ponto de partida</summary>
-  <div><label for="city">Cidade onde você entrega</label><input id="city" placeholder="Ex.: Campinas, SP" autocomplete="off"></div>
-  <div><label for="start">Ponto de partida, se o GPS não funcionar</label><input id="start" placeholder="Endereço da loja" autocomplete="off"></div>
- </details>
-
- <p class="small" id="gps" role="status"></p>
- <div class="row" style="margin:10px 0 14px"><button id="sort">Ordenar da mais perto</button></div>
- <details class="box" id="cost"><summary id="costSum">Custo da rota</summary>
+<section id="pgCusto" hidden>
+ <div class="box" id="costOut" role="status"></div>
+ <div class="box" id="cost">
+  <div><label for="gain">Quanto vai ganhar nesta rota (R$)</label><input id="gain" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+  <label class="check"><input type="checkbox" id="back">Contar a volta até a saída</label>
+ </div>
+ <div class="box"><h2>Sua moto</h2>
   <div class="row">
    <div><label for="kml">Km por litro</label><input id="kml" inputmode="decimal" placeholder="Ex.: 35" autocomplete="off"></div>
    <div><label for="gas">Preço do litro (R$)</label><input id="gas" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
   </div>
   <div><label for="mnt">Manutenção por km (R$), se quiser contar</label><input id="mnt" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
-  <div><label for="gain">Quanto vai ganhar nesta rota (R$)</label><input id="gain" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
-  <label class="check"><input type="checkbox" id="back">Contar a volta até a saída</label>
-  <div id="costOut" role="status"></div>
- </details>
- <ol id="list"></ol>
- <p class="small" id="empty">Nenhuma parada ainda. Escaneie a comanda ou digite o endereço.</p>
+ </div>
 </section>
 
 <section id="pgHist" hidden>
- <label for="q">Buscar no histórico</label><input id="q" type="search" placeholder="Rua ou bairro" style="margin-bottom:14px">
- <ol id="hist"></ol><p class="small" id="histEmpty">Quando você tocar em Entreguei, o endereço aparece aqui.</p>
+ <label for="q">Buscar no histórico</label><input id="q" type="search" placeholder="Rua ou bairro" style="margin-bottom:14px;background:#fff">
+ <ol id="hist"></ol><div class="none" id="histEmpty"><svg aria-hidden="true"><use href="#i-clock"/></svg><p class="small" id="histMsg"></p></div>
 </section>
-<footer>Localização: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. O histórico fica só neste aparelho.</footer>
+
+<section id="pgCfg" hidden>
+ <div class="box">
+  <div><label for="city">Cidade onde você entrega</label><input id="city" placeholder="Ex.: Campinas, SP" autocomplete="off"></div>
+  <div><label for="start">Ponto de partida, se o GPS não funcionar</label><input id="start" placeholder="Endereço da loja" autocomplete="off"></div>
+ </div>
+ <footer>Localização: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. O histórico fica só neste aparelho.</footer>
+</section>
 </main>
-<div class="bar" id="bar"><button class="go" id="maps">Abrir rota no Google Maps</button></div>
+<nav class="menu"><div role="tablist">
+ <button role="tab" data-tab="Rota" aria-selected="true"><svg aria-hidden="true"><use href="#i-route"/></svg>Rota</button>
+ <button role="tab" data-tab="Custo" aria-selected="false"><svg aria-hidden="true"><use href="#i-money"/></svg>Custo</button>
+ <button role="tab" data-tab="Hist" aria-selected="false"><svg aria-hidden="true"><use href="#i-clock"/></svg>Onde já fui</button>
+ <button role="tab" data-tab="Cfg" aria-selected="false"><svg aria-hidden="true"><use href="#i-gear"/></svg>Ajustes</button>
+</div></nav>
 <div id="toast" role="status" hidden><span></span><button hidden>Desfazer</button></div>
 
 <script>
@@ -187,7 +214,7 @@ async function origin(){
  $('gps').textContent='Sem GPS. Libere a localização no navegador ou preencha o ponto de partida.';return null;
 }
 async function guessCity(){try{const r=await slow(()=>getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=pt-BR&lat=${pos.lat}&lon=${pos.lng}`));
- const a=r.address||{},c=a.city||a.town||a.municipality||a.village;if(c&&!cityOf()){S.city=c+(a.state?', '+a.state:'');save();cfg();$('cfg').open=false}}catch{}}
+ const a=r.address||{},c=a.city||a.town||a.municipality||a.village;if(c&&!cityOf()){S.city=c+(a.state?', '+a.state:'');save();cfg()}}catch{}}
 
 /* ---------- já fui? ---------- */
 const day=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'});
@@ -221,15 +248,15 @@ async function legs(n){
  calcing=false;save();cost();
 }
 function cost(){
- const on=S.stops.length||S.done;$('cost').hidden=!on;if(!on)return;
+ const on=S.stops.length||S.done;$('heroGain').textContent='';if(!on){$('costSum').textContent='';$('costOut').innerHTML='<p class="small">Adicione uma parada na aba Rota para ver quanto ela custa.</p>';return}
  const m=S.done+S.stops.reduce((t,s)=>t+(s.leg||0),0)+(S.back?S.ret:0),k=val(S.kml),g=val(S.gas),w=val(S.gain),out=S.stops.filter(s=>s.lat==null).length;
- const row=(a,b)=>`<p class="sum"><span>${a}</span><b>${b}</b></p>`;let h='',t='Custo da rota';
+ const row=(a,b,z='')=>`<p class="sum ${z}"><span>${a}</span><b>${b}</b></p>`;let h='',t=calcing?'Calculando a distância...':'';
  if(calcing)h='<p class="small">Calculando a distância...</p>';
  else if(!m)h='<p class="small">Para calcular, preciso do GPS ou do ponto de partida e de uma parada achada no mapa.</p>';
  else{
-  h=row(S.est?'Distância aproximada':'Distância pelas ruas',km(m));t+=': '+km(m);
-  if(k&&g){const f=m/1000/k*g,x=m/1000*val(S.mnt),c=f+x;t='Custo da rota: '+brl(c);h+=row('Gasolina',brl(f));if(x)h+=row('Manutenção',brl(x))+row('Gasto total',brl(c));
-   if(w){h+=row(w>=c?'Sobra':'Prejuízo',brl(Math.abs(w-c)));t+=w>=c?`, sobra ${brl(w-c)}`:`, prejuízo ${brl(c-w)}`}
+  h=row(S.est?'Distância aproximada':'Distância pelas ruas',km(m));t=km(m);
+  if(k&&g){const cent=n=>Math.round(n*100)/100,f=cent(m/1000/k*g),x=cent(m/1000*val(S.mnt)),c=f+x;t+=', gasto de '+brl(c);h+=row('Gasolina',brl(f),'cg');if(x)h+=row('Manutenção',brl(x),'cm')+row('Gasto total',brl(c),'ct');
+   if(w){h+=row(w>=c?'Sobra':'Prejuízo',brl(Math.abs(w-c)),w>=c?'last':'last bad');$('heroGain').textContent=(w>=c?'Sobra ':'Prejuízo de ')+brl(Math.abs(w-c))}
    if(!x)h+='<p class="small">Só desconta a gasolina.</p>'}
   else h+='<p class="small">Preencha os km por litro e o preço da gasolina para ver o gasto.</p>';
  }
@@ -263,12 +290,14 @@ function status(s){
 }
 function render(){
  $('list').innerHTML=S.stops.map((s,i)=>{const h=seen(s.a,s);return`<li data-id="${s.id}"><div class="top"><span class="n">${i+1}</span><div><b>${esc(s.a)}</b>${h?`<div class="seen">${esc(h)}</div>`:''}${status(s)}</div></div>
- <div class="acts"><button class="go" data-do="done">Entreguei</button><button data-do="nav">Ir</button><button data-do="edit">Editar</button><button class="ic" data-do="up" aria-label="Subir" ${i?'':'disabled'}>↑</button><button class="ic" data-do="down" aria-label="Descer" ${i<S.stops.length-1?'':'disabled'}>↓</button><button class="ic" data-do="del" aria-label="Remover">×</button></div></li>`}).join('');
- cost();const n=S.stops.length;$('empty').hidden=!!n;$('sort').parentNode.hidden=n<2;$('bar').hidden=!n||!$('pgHist').hidden;
+ <div class="acts"><button class="go" data-do="done"><svg aria-hidden="true"><use href="#i-ok"/></svg>Entreguei</button><button data-do="nav"><svg aria-hidden="true"><use href="#i-go"/></svg>Ir</button></div>
+ <div class="tools"><button data-do="edit">Editar</button><button data-do="up" ${i?'':'disabled'}>Subir</button><button data-do="down" ${i<S.stops.length-1?'':'disabled'}>Descer</button><button data-do="del">Remover</button></div></li>`}).join('');
+ cost();const n=S.stops.length;$('empty').hidden=!!n;$('lhead').hidden=!n;$('sort').hidden=n<2;$('hero').hidden=!n&&!S.done;$('maps').hidden=!n;
+ $('heroN').textContent=n>1?n+' paradas':n?'1 parada':'Rota entregue';
  $('maps').textContent=n>MAXSTOPS?`Abrir as ${MAXSTOPS} primeiras no Google Maps`:n>1?`Abrir ${n} paradas no Google Maps`:'Abrir no Google Maps';
  const q=plain($('q').value),hs=S.hist.map((h,i)=>[h,i]).filter(([h])=>plain(h.a+' '+(h.area||'')).includes(q)).reverse();
- $('hist').innerHTML=hs.slice(0,200).map(([h,i])=>`<li><b>${esc(h.a)}</b><div class="small">${[h.area,day(h.t)].filter(Boolean).map(esc).join(', ')}</div><div class="acts"><button data-again="${i}">Pôr na rota</button><button data-hdel="${i}">Apagar</button></div></li>`).join('');
- $('histEmpty').hidden=!!hs.length;$('histEmpty').textContent=S.hist.length?'Nada encontrado nessa busca.':'Quando você tocar em Entreguei, o endereço aparece aqui.';
+ $('hist').innerHTML=hs.slice(0,200).map(([h,i])=>`<li><div class="top"><span class="n ok"><svg aria-hidden="true"><use href="#i-ok"/></svg></span><div><b>${esc(h.a)}</b><div class="small">${[h.area,day(h.t)].filter(Boolean).map(esc).join(', ')}</div></div></div><div class="acts"><button data-again="${i}">Pôr na rota</button><button data-hdel="${i}">Apagar</button></div></li>`).join('');
+ $('histEmpty').hidden=!!hs.length;$('histMsg').textContent=S.hist.length?'Nada encontrado nessa busca.':'Quando você tocar em Entreguei, o endereço aparece aqui.';
 }
 function snap(){undo=JSON.stringify({stops:S.stops,hist:S.hist,done:S.done,from:S.from,home:S.home,ret:S.ret})}
 function toast(t,u){$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,u?7000:3500)}
@@ -353,21 +382,116 @@ $('list').onclick=e=>{
  save();render();
 };
 $('hist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.again!=null){const a=S.hist[b.dataset.again].a;tab(false);addStop(a)}
+ if(b.dataset.again!=null){const a=S.hist[b.dataset.again].a;tab('Rota');addStop(a)}
  else{snap();S.hist.splice(b.dataset.hdel,1);save();render();toast('Apagado do histórico.',true)}};
 $('q').oninput=render;
 $('sort').onclick=async()=>{for(const s of S.stops)if(s.st!=='ok')await resolve(s);order(true)};
 $('maps').onclick=()=>go(S.stops.slice(0,MAXSTOPS));
-function tab(h){$('pgHist').hidden=!h;$('pgRota').hidden=h;$('tabHist').setAttribute('aria-selected',h);$('tabRota').setAttribute('aria-selected',!h);render()}
-$('tabRota').onclick=()=>tab(false);$('tabHist').onclick=()=>tab(true);
-function cfg(){$('city').value=S.city;$('start').value=S.start;$('cfgSum').textContent=cityOf()?'Cidade: '+cityOf():'Cidade e ponto de partida'}
+const PAGES={Rota:'Minha rota',Custo:'Custo da rota',Hist:'Onde já fui',Cfg:'Ajustes'};
+function tab(p){for(const k in PAGES)$('pg'+k).hidden=k!==p;$('title').textContent=PAGES[p];document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===p));scrollTo(0,0);render()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));$('cfgBtn').onclick=()=>tab('Cfg');
+function cfg(){$('city').value=S.city;$('start').value=S.start;$('cfgSum').textContent=cityOf()||'Coloque sua cidade'}
 $('city').onchange=()=>{S.city=$('city').value.trim();S.startPt=null;save();cfg()};
 $('start').onchange=()=>{S.start=$('start').value.trim();S.startPt=null;save()};
 for(const i of['kml','gas','mnt','gain']){$(i).value=S[i];$(i).oninput=()=>{S[i]=$(i).value;save();cost()}}
 $('back').checked=S.back;$('back').onchange=()=>{S.back=$('back').checked;save();calc()};
 S.stops.forEach(s=>{if(s.st==='wait')s.st='net'});
-if(!cityOf())$('cfg').open=true;
 cfg();save();render();
+
+/* ---------- logo ---------- */
+const LOGO='data:image/avif;base64,'+`
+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
+v2wzj3zkmwTOkBAVGprq4Ubt2WITPnemrqEVrA==
+`.replace(/\s/g,'');
+document.querySelectorAll('.logo').forEach(i=>i.src=LOGO);
+{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,0,0,192,192);
+ for(const rel of['icon','apple-touch-icon']){const l=document.createElement('link');l.rel=rel;l.href=c.toDataURL('image/png');document.head.append(l)}};i.src=LOGO}
 }
 </script>
 </body>
