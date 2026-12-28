@@ -129,7 +129,8 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 <section id="pgCfg" hidden>
  <div class="box">
   <div><label for="city">Cidade onde você entrega</label><input id="city" placeholder="Ex.: Campinas, SP" autocomplete="off"></div>
-  <div><label for="start">Ponto de partida, se o GPS não funcionar</label><input id="start" placeholder="Endereço da loja" autocomplete="off"></div>
+  <div><label for="start">Ponto de partida</label><input id="start" placeholder="Endereço da loja ou de casa" autocomplete="off"></div>
+  <p class="small" id="startMsg" role="status"></p>
  </div>
  <footer>Localização: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. O histórico fica só neste aparelho.</footer>
 </section>
@@ -146,7 +147,7 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 {
 const $=id=>document.getElementById(id), KEY='rota-entregas-v1', NEAR=300, MAXSTOPS=10;
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-let S={stops:[],hist:[],city:'',start:'',startPt:null,auto:true,kml:'',gas:'',mnt:'',gain:'',back:true,from:null,home:null,done:0,ret:0,est:false}, pos=null, editing=null, undo=null, toastT;
+let S={stops:[],hist:[],city:'',start:'',startPt:null,auto:true,kml:'',gas:'',mnt:'',gain:'',back:true,from:null,home:null,done:0,ret:0,mv:false,est:false}, pos=null, editing=null, undo=null, toastT;
 
 /* ---------- armazenamento ---------- */
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}
@@ -187,6 +188,14 @@ async function lookup(q){
 }
 const STOP=new Set(['rua','avenida','travessa','alameda','praca','estrada','rodovia','de','da','do','das','dos']);
 function sameRoad(a,road){const w=street(a).split(' ').filter(x=>!STOP.has(x)),r=plain(road).split(/[^a-z0-9]+/);return !w.length||w.some(x=>r.includes(x))}
+/* segunda busca: aceita grafia um pouco diferente (Carmen/Carmem) e outro tipo de via */
+function near1(a,b){if(a===b)return true;if(a.length<4||Math.abs(a.length-b.length)>1)return false;let i=0;while(a[i]===b[i]&&i<a.length)i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)}
+async function fuzzy(a,q){
+ const r=await getJSON('https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(q)+(pos?`&lat=${pos.lat}&lon=${pos.lng}`:'')),w=street(a).split(' ').filter(x=>!STOP.has(x)),c=plain(cityOf().split(/[,/-]/)[0].trim());
+ for(const f of r.features||[]){const p=f.properties,road=p.street||(p.osm_key==='highway'?p.name:'')||'',rw=plain(road).split(/[^a-z0-9]+/);
+  if(p.countrycode==='BR'&&w.length&&w.every(x=>rw.some(y=>near1(x,y)))&&(!c||plain(p.city||'')===c))return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],road,exact:!!p.housenumber&&p.housenumber===parse(a).num,area:p.district||p.locality||'',town:p.city||''}}
+ return null;
+}
 async function geocode(a){
  const p=parse(a);for(const[r,v]of TYPES)if(r.test(p.street.toLowerCase())){p.street=v+p.street.replace(new RegExp(r.source,'i'),'');break}
  const base=p.num?`${p.street}, ${p.num}`:p.street;
@@ -194,7 +203,7 @@ async function geocode(a){
  const cep=a.match(/\b(\d{5})-?(\d{3})\b/);
  if(cep)try{const v=await getJSON(`https://viacep.com.br/ws/${cep[1]}${cep[2]}/json/`);if(v.logradouro)qs.unshift(tidy(`${v.logradouro}, ${p.num}, ${v.localidade}, ${v.uf}`))}catch{}
  for(const q of qs){const r=await lookup(q);if(r&&r.road&&(cep||sameRoad(a,r.road)))return r}
- return null;
+ try{return await fuzzy(a,qs.at(-1))}catch{return null}
 }
 function dist(a,b){const R=6371e3,k=Math.PI/180,x=Math.sin((b.lat-a.lat)*k/2)**2+Math.cos(a.lat*k)*Math.cos(b.lat*k)*Math.sin((b.lng-a.lng)*k/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
@@ -203,15 +212,30 @@ const km=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')
 function locate(){return new Promise(ok=>{
  if(!navigator.geolocation||!isSecureContext)return ok(null);
  navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),()=>ok(null),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})})}
+/* com ponto de partida salvo, ele vem primeiro; o GPS só entra se estiver vazio ou não for achado */
+async function findStart(){
+ if(!S.start.trim()){$('startMsg').textContent='Vazio, o app usa o GPS do celular.';return null}
+ if(!S.startPt){$('startMsg').textContent='Procurando no mapa...';const a=S.start;
+  try{const r=await geocode(a);if(a!==S.start)return findStart();if(r){S.startPt={lat:r.lat,lng:r.lng,name:[r.road,r.area,r.town].filter(Boolean).join(', ')};save()}}catch{}}
+ $('startMsg').textContent=S.startPt?'Achei no mapa'+(S.startPt.name?': '+S.startPt.name:'')+'. As rotas saem daqui, sem usar o GPS.':'Não achei esse endereço no mapa. Confira a rua e a cidade. Por enquanto, o app usa o GPS.';
+ return S.startPt;
+}
 async function origin(){
- const g=await locate();
- if(g){pos=g;$('gps').textContent='Saindo de onde você está agora (GPS).';if(!cityOf())guessCity();return g}
- pos=null;
+ let bad='';
  if(S.start.trim()){
-  if(!S.startPt)try{const r=await geocode(S.start);if(r){S.startPt={lat:r.lat,lng:r.lng};save()}}catch{}
-  if(S.startPt){$('gps').textContent='Sem GPS. Saindo do ponto de partida que você colocou.';return S.startPt}
+  if(S.mv&&S.from){$('gps').textContent='Saindo da última entrega.';return S.from}
+  if(await findStart()){pos=S.startPt;$('gps').textContent='Saindo do seu ponto de partida.';return S.startPt}
+  bad='Não achei seu ponto de partida no mapa. ';
  }
- $('gps').textContent='Sem GPS. Libere a localização no navegador ou preencha o ponto de partida.';return null;
+ const g=await locate();
+ if(g){pos=g;$('gps').textContent=bad+'Saindo de onde você está agora (GPS).';if(!cityOf())guessCity();return g}
+ pos=null;$('gps').textContent=bad?bad+'Corrija em Ajustes ou libere a localização.':'Sem GPS. Libere a localização no navegador ou preencha o ponto de partida em Ajustes.';return null;
+}
+async function newStart(){
+ S.startPt=null;if(!S.mv)S.home=S.from=null;save();
+ if(!S.stops.length||S.mv)return findStart();
+ if(S.auto)return order();
+ const o=await origin();if(o){S.from=S.home=o;save()}render();calc();
 }
 async function guessCity(){try{const r=await slow(()=>getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=pt-BR&lat=${pos.lat}&lon=${pos.lng}`));
  const a=r.address||{},c=a.city||a.town||a.municipality||a.village;if(c&&!cityOf()){S.city=c+(a.state?', '+a.state:'');save();cfg()}}catch{}}
@@ -299,7 +323,7 @@ function render(){
  $('hist').innerHTML=hs.slice(0,200).map(([h,i])=>`<li><div class="top"><span class="n ok"><svg aria-hidden="true"><use href="#i-ok"/></svg></span><div><b>${esc(h.a)}</b><div class="small">${[h.area,day(h.t)].filter(Boolean).map(esc).join(', ')}</div></div></div><div class="acts"><button data-again="${i}">Pôr na rota</button><button data-hdel="${i}">Apagar</button></div></li>`).join('');
  $('histEmpty').hidden=!!hs.length;$('histMsg').textContent=S.hist.length?'Nada encontrado nessa busca.':'Quando você tocar em Entreguei, o endereço aparece aqui.';
 }
-function snap(){undo=JSON.stringify({stops:S.stops,hist:S.hist,done:S.done,from:S.from,home:S.home,ret:S.ret})}
+function snap(){undo=JSON.stringify({stops:S.stops,hist:S.hist,done:S.done,from:S.from,home:S.home,ret:S.ret,mv:S.mv})}
 function toast(t,u){$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,u?7000:3500)}
 $('toast').lastElementChild.onclick=()=>{if(undo){Object.assign(S,JSON.parse(undo));undo=null;save();render();calc()}$('toast').hidden=true};
 function go(stops){
@@ -309,7 +333,7 @@ function go(stops){
 async function addStop(a){
  const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),a,lat:null,lng:null};
  if(S.stops.some(x=>street(x.a)===street(a)&&num(x.a)===num(a)))toast('Atenção: esse endereço já estava na rota.');
- if(!S.stops.length){Object.assign(S,{done:0,ret:0,from:null,home:null,gain:''});$('gain').value=''}
+ if(!S.stops.length){Object.assign(S,{done:0,ret:0,from:null,home:null,mv:false,gain:''});$('gain').value=''}
  S.stops.push(s);save();render();
  if(!cityOf()&&!pos){await origin()}
  await resolve(s);if((S.auto||!S.from)&&S.stops.length)order();else calc();
@@ -373,7 +397,7 @@ $('list').onclick=e=>{
  const b=e.target.closest('[data-do]');if(!b)return;const i=S.stops.findIndex(s=>s.id===b.closest('li').dataset.id),s=S.stops[i];if(!s)return;
  const move=j=>{[S.stops[i],S.stops[j]]=[S.stops[j],S.stops[i]];S.auto=false;S.stops.forEach(x=>delete x.d);$('gps').textContent='Ordem escolhida por você.';calc()};
  switch(b.dataset.do){
-  case'done':snap();S.hist.push({a:s.a,lat:s.lat,lng:s.lng,area:s.area||'',town:s.town||'',t:Date.now()});S.done+=s.leg||0;if(s.lat!=null)S.from={lat:s.lat,lng:s.lng};S.stops.splice(i,1);if(i||calcing)calc();toast('Entrega salva no histórico.',true);break;
+  case'done':snap();S.hist.push({a:s.a,lat:s.lat,lng:s.lng,area:s.area||'',town:s.town||'',t:Date.now()});S.done+=s.leg||0;if(s.lat!=null){S.from={lat:s.lat,lng:s.lng};S.mv=true}S.stops.splice(i,1);if(i||calcing)calc();toast('Entrega salva no histórico.',true);break;
   case'del':snap();S.stops.splice(i,1);calc();toast('Parada removida.',true);break;
   case'up':move(i-1);break;case'down':move(i+1);break;
   case'nav':return go([s]);
@@ -391,12 +415,14 @@ const PAGES={Rota:'Minha rota',Custo:'Custo da rota',Hist:'Onde já fui',Cfg:'Aj
 function tab(p){for(const k in PAGES)$('pg'+k).hidden=k!==p;$('title').textContent=PAGES[p];document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===p));scrollTo(0,0);render()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));$('cfgBtn').onclick=()=>tab('Cfg');
 function cfg(){$('city').value=S.city;$('start').value=S.start;$('cfgSum').textContent=cityOf()||'Coloque sua cidade'}
-$('city').onchange=()=>{S.city=$('city').value.trim();S.startPt=null;save();cfg()};
-$('start').onchange=()=>{S.start=$('start').value.trim();S.startPt=null;save()};
+$('city').onchange=()=>{S.city=$('city').value.trim();save();cfg();if(S.start)newStart()};
+$('start').onchange=()=>{S.start=$('start').value.trim();newStart()};
 for(const i of['kml','gas','mnt','gain']){$(i).value=S[i];$(i).oninput=()=>{S[i]=$(i).value;save();cost()}}
 $('back').checked=S.back;$('back').onchange=()=>{S.back=$('back').checked;save();calc()};
 S.stops.forEach(s=>{if(s.st==='wait')s.st='net'});
 cfg();save();render();
+(async()=>{const p=S.stops.filter(s=>s.st!=='ok'),n=S.start&&!S.startPt;await findStart();for(const s of p)await resolve(s);
+ if(S.stops.length&&(p.length||n&&S.startPt)){if(S.auto)order();else calc()}})();
 
 /* ---------- logo ---------- */
 const LOGO='data:image/avif;base64,'+`
