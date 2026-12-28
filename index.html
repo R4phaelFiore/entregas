@@ -33,7 +33,7 @@ label{display:block;font-size:15px;color:var(--mute);margin-bottom:6px}
 .box>*+*{margin-top:12px}
 .small{font-size:15px;color:var(--mute);margin:0}
 .hero{background:#000;color:#fff;border-radius:24px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
-.hero>*{position:relative}.hero .logo{position:absolute;right:8px;top:4px;width:136px;height:136px}.hero::before{content:"";float:right;width:134px;height:130px}.hero button{clear:both}
+.hero>*{position:relative}.hero .logo{position:absolute;right:6px;top:14px;width:150px;height:120px;object-fit:contain}.hero::before{content:"";float:right;width:140px;height:122px}.hero button{clear:both}
 .hero strong{display:block;font-size:32px;line-height:1.1;letter-spacing:-.02em}
 .hero p{margin:4px 0 0}.hero button{width:100%;background:var(--go);color:#fff;margin-top:16px;min-height:54px}
 .hero :focus-visible{outline-color:#fff}
@@ -64,7 +64,7 @@ ol{list-style:none;margin:0;padding:0}
 progress{width:100%;accent-color:var(--go)}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--mute);font-size:15px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.4 ui-monospace,monospace;color:var(--mute)}
-.none{text-align:center;padding:12px 16px}.none .logo{width:210px;height:210px;border-radius:32px;margin-bottom:12px}.none svg{width:44px;height:44px;color:var(--go);stroke-width:1.6}
+.none{text-align:center;padding:12px 16px}.none .logo{width:220px;height:220px;object-fit:contain;margin-bottom:8px}.none svg{width:44px;height:44px;color:var(--go);stroke-width:1.6}
 a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 </style>
 </head>
@@ -75,7 +75,7 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 <p class="warn" id="noStore" hidden>Este navegador não está deixando salvar. Se fechar, a rota e o histórico se perdem.</p>
 
 <section id="pgRota">
- <div class="hero" id="hero"><img class="logo" alt="12-35 RV Motoboys">
+ <div class="hero" id="hero"><img class="logo" data-art="moto" alt="">
   <strong id="heroN"></strong><p id="costSum"></p><p id="heroGain" style="font-weight:700"></p>
   <button id="maps"></button></div>
  <form class="box" id="form">
@@ -103,7 +103,7 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
  <div class="head" id="lhead"><h2>Paradas</h2><button id="sort">Ordenar da mais perto</button></div>
  <p class="small" id="gps" role="status" style="margin-bottom:10px"></p>
  <ol id="list"></ol>
- <div class="none" id="empty"><img class="logo" alt="12-35 RV Motoboys"><p class="small">Nenhuma parada ainda. Escaneie a comanda ou digite o endereço.</p></div>
+ <div class="none" id="empty"><img class="logo" data-art="boy" alt="Motoboy com a bag e o celular"><p class="small">Nenhuma parada ainda. Escaneie a comanda ou digite o endereço.</p></div>
 </section>
 
 <section id="pgCusto" hidden>
@@ -123,7 +123,7 @@ a{color:var(--go)}footer{font-size:13px;color:var(--mute);margin:20px 0}
 
 <section id="pgHist" hidden>
  <label for="q">Buscar no histórico</label><input id="q" type="search" placeholder="Rua ou bairro" style="margin-bottom:14px;background:#fff">
- <ol id="hist"></ol><div class="none" id="histEmpty"><svg aria-hidden="true"><use href="#i-clock"/></svg><p class="small" id="histMsg"></p></div>
+ <ol id="hist"></ol><div class="none" id="histEmpty"><img class="logo" data-art="pino" alt=""><p class="small" id="histMsg"></p></div>
 </section>
 
 <section id="pgCfg" hidden>
@@ -424,100 +424,123 @@ cfg();save();render();
 (async()=>{const p=S.stops.filter(s=>s.st!=='ok'),n=S.start&&!S.startPt;await findStart();for(const s of p)await resolve(s);
  if(S.stops.length&&(p.length||n&&S.startPt)){if(S.auto)order();else calc()}})();
 
-/* ---------- logo ---------- */
-const LOGO='data:image/avif;base64,'+`
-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
-v2wzj3zkmwTOkBAVGprq4Ubt2WITPnemrqEVrA==
-`.replace(/\s/g,'');
-document.querySelectorAll('.logo').forEach(i=>i.src=LOGO);
-{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,0,0,192,192);
- for(const rel of['icon','apple-touch-icon']){const l=document.createElement('link');l.rel=rel;l.href=c.toDataURL('image/png');document.head.append(l)}};i.src=LOGO}
+/* ---------- desenhos ---------- */
+const CORES=['#080b12','#ffffff','#0a6cff','#232a38','#141924','#5fb0ff','#6d7a91','#1d2330','#39424f','#e9a878','#c47f52'],ART={
+pino:['-250 -250 500 630',`M0,330C-34,262 -196,150 -196,-14A196,196 0 0 1 196,-14C196,150 34,262 0,330z|0|14
+M0,292C-34,232 -172,134 -172,-14A172,172 0 0 1 172,-14C172,134 34,232 0,292z|1
+M0,292C-16,264 -54,226 -90,182C-40,206 40,206 90,182C54,226 16,264 0,292z|2
+M0,-172C98,-172 152,-100 152,-8C152,62 142,108 112,140C84,168 42,176 0,176C-42,176 -84,168 -112,140C-142,108 -152,62 -152,-8C-152,-100 -98,-172 0,-172z|3|16|translate(0,4) scale(.9)
+M60,-156C118,-128 144,-72 144,-8C144,60 134,104 106,134C84,156 56,164 34,167C92,130 112,60 108,-10C106,-70 92,-122 60,-156z|4||translate(0,4) scale(.9)
+M-26,-164C-10,-166 10,-166 26,-164L18,-66C6,-68 -6,-68 -18,-66z|2||translate(0,4) scale(.9)
+M-46,-161L-34,-163L-27,-67L-40,-68z|5||translate(0,4) scale(.9)
+M46,-161L34,-163L27,-67L40,-68z|5||translate(0,4) scale(.9)
+M-104,-104C-88,-128 -68,-142 -50,-148C-72,-122 -84,-98 -90,-74C-100,-78 -108,-90 -104,-104z|6||translate(0,4) scale(.9)
+M138,34L112,60C108,92 98,118 80,142L98,140C124,112 134,76 138,34z|2||translate(0,4) scale(.9)
+M-138,34L-112,60C-108,92 -98,118 -80,142L-98,140C-124,112 -134,76 -138,34z|2||translate(0,4) scale(.9)
+M-122,-50C-70,-74 70,-74 122,-50C134,-8 126,34 106,54C60,72 -60,72 -106,54C-126,34 -134,-8 -122,-50z|0|10|translate(0,4) scale(.9)
+M-108,-40C-62,-58 62,-58 108,-40C116,-8 110,24 94,42C54,56 -54,56 -94,42C-110,24 -116,-8 -108,-40z|7||translate(0,4) scale(.9)
+M-100,-38C-80,-46 -52,-50 -30,-51L-66,46C-78,45 -88,43 -92,40C-106,22 -110,-10 -100,-38z|5||translate(0,4) scale(.9)
+M-14,-52L10,-52L-26,50L-48,48z|5||translate(0,4) scale(.9)
+M30,104L84,90L78,106L30,120z|2||translate(0,4) scale(.9)
+M30,132L72,120L62,136L30,146z|2||translate(0,4) scale(.9)
+M-30,104L-84,90L-78,106L-30,120z|2||translate(0,4) scale(.9)
+M-30,132L-72,120L-62,136L-30,146z|2||translate(0,4) scale(.9)
+M-147,-6a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0||translate(0,4) scale(.9)
+M121,-6a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0||translate(0,4) scale(.9)`],
+boy:['-330 -260 660 660',`M-182,-70h364q44,0 44,44v242q0,44 -44,44h-364q-44,0 -44,-44v-242q0,-44 44,-44z|7|16
+M-180,-50h360q26,0 26,26v8q0,26 -26,26h-360q-26,0 -26,-26v-8q0,-26 26,-26z|8
+M-226,60h452v28h-452z|2
+M-250,330C-250,220 -196,168 -96,150L96,150C196,168 250,220 250,330L250,340L-250,340z|0|16
+M-250,330C-250,220 -196,168 -96,150L0,250L96,150C196,168 250,220 250,330L250,340L-250,340z|7
+M-150,163L-112,153L-74,340L-122,340z|2
+M150,163L112,153L74,340L122,340z|2
+M-70,150L0,226L70,150L70,186L0,262L-70,186z|5
+M0,-172C98,-172 152,-100 152,-8C152,62 142,108 112,140C84,168 42,176 0,176C-42,176 -84,168 -112,140C-142,108 -152,62 -152,-8C-152,-100 -98,-172 0,-172z|3|16|translate(0,-20) rotate(-4)
+M60,-156C118,-128 144,-72 144,-8C144,60 134,104 106,134C84,156 56,164 34,167C92,130 112,60 108,-10C106,-70 92,-122 60,-156z|4||translate(0,-20) rotate(-4)
+M-26,-164C-10,-166 10,-166 26,-164L18,-66C6,-68 -6,-68 -18,-66z|2||translate(0,-20) rotate(-4)
+M-46,-161L-34,-163L-27,-67L-40,-68z|5||translate(0,-20) rotate(-4)
+M46,-161L34,-163L27,-67L40,-68z|5||translate(0,-20) rotate(-4)
+M-104,-104C-88,-128 -68,-142 -50,-148C-72,-122 -84,-98 -90,-74C-100,-78 -108,-90 -104,-104z|6||translate(0,-20) rotate(-4)
+M138,34L112,60C108,92 98,118 80,142L98,140C124,112 134,76 138,34z|2||translate(0,-20) rotate(-4)
+M-138,34L-112,60C-108,92 -98,118 -80,142L-98,140C-124,112 -134,76 -138,34z|2||translate(0,-20) rotate(-4)
+M-122,-50C-70,-74 70,-74 122,-50C134,-8 126,34 106,54C60,72 -60,72 -106,54C-126,34 -134,-8 -122,-50z|0|10|translate(0,-20) rotate(-4)
+M-104,-36C-60,-52 60,-52 104,-36C110,-8 106,22 92,38C54,50 -54,50 -92,38C-106,22 -110,-8 -104,-36z|9||translate(0,-20) rotate(-4)
+M-92,38C-54,50 54,50 92,38C98,30 103,20 105,8C60,26 -60,26 -105,8C-103,20 -98,30 -92,38z|10||translate(0,-20) rotate(-4)
+M20,2C36,-14 66,-20 88,-14C84,8 64,20 44,18C32,16 24,10 20,2z|1||translate(0,-20) rotate(-4)
+M37,1a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0||translate(0,-20) rotate(-4)
+M10,-6L22,-24C50,-36 80,-42 102,-34L96,-14C70,-22 40,-14 10,-6z|0||translate(0,-20) rotate(-4)
+M50,-4a4,4 0 1 0 8,0a4,4 0 1 0 -8,0z|1||translate(0,-20) rotate(-4)
+M-20,2C-36,-14 -66,-20 -88,-14C-84,8 -64,20 -44,18C-32,16 -24,10 -20,2z|1||translate(0,-20) rotate(-4)
+M-63,1a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0||translate(0,-20) rotate(-4)
+M-10,-6L-22,-24C-50,-36 -80,-42 -102,-34L-96,-14C-70,-22 -40,-14 -10,-6z|0||translate(0,-20) rotate(-4)
+M-58,-4a4,4 0 1 0 8,0a4,4 0 1 0 -8,0z|1||translate(0,-20) rotate(-4)
+M30,104L84,90L78,106L30,120z|2||translate(0,-20) rotate(-4)
+M30,132L72,120L62,136L30,146z|2||translate(0,-20) rotate(-4)
+M-30,104L-84,90L-78,106L-30,120z|2||translate(0,-20) rotate(-4)
+M-30,132L-72,120L-62,136L-30,146z|2||translate(0,-20) rotate(-4)
+M-147,-6a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0||translate(0,-20) rotate(-4)
+M121,-6a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0||translate(0,-20) rotate(-4)
+M-64,64C-70,100 -66,140 -58,170L62,170C70,130 70,96 62,60z|0|14|translate(196,196) rotate(10)
+M-62,112h126v24h-126z|2||translate(196,196) rotate(10)
+M-32,-104h64q18,0 18,18v148q0,18 -18,18h-64q-18,0 -18,-18v-148q0,-18 18,-18z|0|14|translate(196,196) rotate(10)
+M-30,-92h60q10,0 10,10v132q0,10 -10,10h-60q-10,0 -10,-10v-132q0,-10 10,-10z|1||translate(196,196) rotate(10)
+M-22,44C-22,16 26,30 22,2||9|translate(196,196) rotate(10)
+M0,60C-14,34 -42,14 -42,-18A42,42 0 0 1 42,-18C42,14 14,34 0,60z|2||translate(196,196) rotate(10) translate(14,-38) scale(.62)
+M-16,-18a16,16 0 1 0 32,0a16,16 0 1 0 -32,0z|1||translate(196,196) rotate(10) translate(14,-38) scale(.62)
+M38,-34h22q12,0 12,12v1q0,12 -12,12h-22q-12,0 -12,-12v-1q0,-12 12,-12z|8|9|translate(196,196) rotate(10)
+M38,-7h22q12,0 12,12v1q0,12 -12,12h-22q-12,0 -12,-12v-1q0,-12 12,-12z|8|9|translate(196,196) rotate(10)
+M38,20h22q12,0 12,12v1q0,12 -12,12h-22q-12,0 -12,-12v-1q0,-12 12,-12z|8|9|translate(196,196) rotate(10)
+M38,47h22q12,0 12,12v1q0,12 -12,12h-22q-12,0 -12,-12v-1q0,-12 12,-12z|8|9|translate(196,196) rotate(10)
+M-76,58C-80,30 -66,8 -48,6C-34,6 -32,20 -38,32L-44,70z|8|9|translate(196,196) rotate(10)`],
+moto:['-520 -400 880 700',`M-420,-69L-290,-69L-296,-51L-390,-51z|2|12
+M-470,-9L-330,-9L-336,9L-440,9z|2|12
+M-430,51L-310,51L-316,69L-400,69z|2|12
+M-252,150a82,82 0 1 0 164,0a82,82 0 1 0 -164,0z|0|14
+M-222,150a52,52 0 1 0 104,0a52,52 0 1 0 -104,0z|1
+M-208,150a38,38 0 1 0 76,0a38,38 0 1 0 -76,0z|2
+M-183,150a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0
+M128,150a82,82 0 1 0 164,0a82,82 0 1 0 -164,0z|0|14
+M158,150a52,52 0 1 0 104,0a52,52 0 1 0 -104,0z|1
+M172,150a38,38 0 1 0 76,0a38,38 0 1 0 -76,0z|2
+M197,150a13,13 0 1 0 26,0a13,13 0 1 0 -26,0z|0
+M118,-52L150,-66L232,148L200,158z|8|12
+M-196,150L-60,60L30,120L-20,160L-120,150z|8|12
+M-60,70L70,60L60,150L-30,164z|7|12
+M-44,92h84M-42,112h82M-38,132h76||7
+M-250,34C-190,0 -120,4 -60,18L40,4C80,-30 120,-46 158,-40L176,0C150,50 110,84 60,92L-40,78C-110,60 -190,70 -250,34z|2|14
+M50,2C84,-24 122,-36 152,-32L164,-4C130,10 90,14 50,2z|5
+M130,96C170,56 250,56 292,112L262,120C240,92 200,84 160,112z|2|12
+M150,-62L206,-52L214,-14L172,-4z|1|12
+M-290,-26h170v24h-170z|8|12
+M-150,-6L-110,-6L-90,24L-150,20z|8|10
+M-278,-196h126q22,0 22,22v126q0,22 -22,22h-126q-22,0 -22,-22v-126q0,-22 22,-22z|7|14
+M-300,-130h170v22h-170z|2
+M0,60C-14,34 -42,14 -42,-18A42,42 0 0 1 42,-18C42,14 14,34 0,60z|1||translate(-215,-66) scale(0.42)
+M-16,-18a16,16 0 1 0 32,0a16,16 0 1 0 -32,0z|7||translate(-215,-66) scale(0.42)
+M-116,20C-128,-60 -96,-150 -20,-166L52,-140C60,-90 20,-20 6,20z|0|14
+M-80,-10C-84,-70 -60,-130 -14,-146L20,-134C6,-80 -20,-30 -30,2z|8
+M-90,14L10,-4C60,-6 76,30 62,60L36,140L-4,136L6,60L-70,58z|7|13
+M-10,126L42,132L76,150L72,166L-14,162z|0|10
+M-10,-120C30,-130 60,-100 78,-72L158,-70L160,-38L64,-34C30,-46 -10,-76 -10,-120z|7|13
+M96,-71L118,-71L118,-37L96,-36z|2
+M142,-56a20,20 0 1 0 40,0a20,20 0 1 0 -40,0z|0|8
+M-100,20C-108,-60 -56,-112 10,-112C70,-112 112,-70 112,-14L128,44C118,76 84,96 44,98L-40,92C-78,84 -96,60 -100,20z|3|16|translate(46,-226) rotate(8) scale(.92)
+M-92,20C-92,60 -74,78 -38,86L44,92C70,90 92,82 106,66C40,70 -30,64 -92,20z|2||translate(46,-226) rotate(8) scale(.92)
+M-70,-50C-52,-82 -22,-98 10,-100C-14,-84 -32,-62 -42,-34z|2||translate(46,-226) rotate(8) scale(.92)
+M20,-52L108,-44C116,-26 118,-8 122,12L40,18C18,8 10,-30 20,-52z|0|9|translate(46,-226) rotate(8) scale(.92)
+M44,-42L70,-40L62,8L46,9C34,-4 34,-26 44,-42z|5||translate(46,-226) rotate(8) scale(.92)
+M82,-39L94,-38L88,6L76,7z|5||translate(46,-226) rotate(8) scale(.92)
+M66,46L112,40L112,58L72,66z|0||translate(46,-226) rotate(8) scale(.92)`]
+};
+/* cada linha: traço | cor | espessura do contorno | posição; o contorno branco é feito aqui */
+function uri(k){
+ const[vb,t]=ART[k],P=t.split('\n').map(l=>l.split('|')),p=(d,f,s,w,t)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" transform="${t||''}"/>`;
+ return'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" stroke-linejoin="round" stroke-linecap="round">`
+  +P.filter(x=>x[2]).map(([d,,w,t])=>p(d,'#fff','#fff',+w+34,t)).join('')+P.map(([d,f,w,t])=>p(d,f?CORES[f]:'none','#080b12',w||0,t)).join('')+'</svg>');
+}
+document.querySelectorAll('[data-art]').forEach(i=>i.src=uri(i.dataset.art));
+{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d');x.fillStyle='#0a6cff';x.fillRect(0,0,192,192);x.drawImage(i,14,14,164,164);
+ for(const rel of['icon','apple-touch-icon']){const l=document.createElement('link');l.rel=rel;l.href=c.toDataURL('image/png');document.head.append(l)}};i.src=uri('boy')}
 }
 </script>
 </body>
